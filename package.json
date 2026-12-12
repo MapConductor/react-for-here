@@ -24,10 +24,8 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts src/state.ts --format cjs,esm --dts",
-    "postbuild": "node -e \"const fs=require('fs');fs.copyFileSync('src/here.d.ts','dist/here.d.ts');for(const f of ['dist/index.d.ts','dist/index.d.mts']){fs.writeFileSync(f,'/// <reference path=\\\"./here.d.ts\\\" />\\n'+fs.readFileSync(f,'utf8'));}\"",
     "dev": "tsup src/index.ts --format cjs,esm --watch",
-    "clean": "rm -rf dist",
-    "test": "node --test \"test/**/*.test.mjs\""
+    "clean": "rm -rf dist"
   },
   "keywords": [
     "maps",
@@ -43,6 +41,7 @@
     "react": "^18.0.0 || ^19.0.0"
   },
   "dependencies": {
+    "@mapconductor/js-for-here": "^0.6.0",
     "@mapconductor/js-sdk-core": "^0.5.0",
     "@mapconductor/js-sdk-react": "^0.5.0"
   },

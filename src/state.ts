@@ -6,7 +6,9 @@
 // （proprietary な heresdk をレジストリ経由で配れないため）、サブパス自体は公開 API なので
 // 動かさない。他プロバイダの RN パッケージは同じ形でここから取る。
 // Same arrangement as `react-for-maplibre/src/state.ts` / `react-for-arcgis/src/state.ts`.
-export { HereMapDesign, type HereMapDesignType } from './HereMapDesign';
+// The design and the state come from `@mapconductor/js-for-here/state`, which is native-safe
+// for the same reason.
+export { HereMapDesign, type HereMapDesignType } from '@mapconductor/js-for-here/state';
 export {
   HereViewState,
   useHereViewState,
