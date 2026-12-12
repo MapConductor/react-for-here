@@ -38,9 +38,12 @@ import {
   RasterTilePreferenceKey,
   markerIconExtentPx,
 } from '@mapconductor/js-sdk-core';
-import { HereProvider, type HereConfig } from './HereProvider';
-import type { HereViewStateInterface } from './HereViewState';
-import type { HereMapViewController } from './HereMapViewController';
+import {
+  HereProvider,
+  type HereConfig,
+  type HereMapViewController,
+  type HereViewStateInterface,
+} from '@mapconductor/js-for-here';
 
 export interface HereMapView2DProps extends MapViewBaseProps<HereViewStateInterface> {
   minZoom?: number;
