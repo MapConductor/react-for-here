@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useObservedMapViewState } from '@mapconductor/js-sdk-react/internal';
 import {
   HereViewState,
   type HereViewStateInterface,
@@ -12,5 +13,6 @@ export type { HereViewStateInterface, HereViewStateParams };
 
 export function useHereViewState(params: HereViewStateParams = {}): HereViewStateInterface {
   const [state] = useState(() => new HereViewState(params));
+  useObservedMapViewState(state);
   return state;
 }
