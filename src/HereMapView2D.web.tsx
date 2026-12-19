@@ -33,10 +33,10 @@ import {
   type MarkerAnimationOverlayEntry,
   type MarkerState,
   type MarkerTilingOptions, type PolylineTilingOptions, type CircleTilingOptions,
-  type OverlayCollector,
   mapViewStateInternal,
   RasterTilePreferenceKey,
   markerIconExtentPx,
+  MapViewBinder,
 } from '@mapconductor/js-sdk-core';
 import {
   HereProvider,
@@ -323,7 +323,6 @@ export function HereMapView2D({
     };
   }, [state]);
 
-
   useEffect(() => {
     if (!containerRef.current) return;
     let cancelled = false;
@@ -414,14 +413,11 @@ export function HereMapView2D({
           onMapLoadedRef.current?.(state);
         });
 
-        const registry = scope.buildRegistry();
-        for (const overlay of registry.getAll()) {
-          bridgeUnsubs.current.push(
-            overlay.subscribe((data) => {
-              overlay.render(data, ctrl).catch((err) => console.error('[HereMapView2D] overlay render failed', err));
-            }),
-          );
-        }
+        // The wiring every provider view shares (js-sdk-core MapViewBinder,
+        // android-sdk-core's MapViewBinder): overlay rendering, in-place updates, marker animations.
+        const binder = new MapViewBinder(scope);
+        binder.bindOverlays(ctrl, { onMarkerUpdated: () => setCameraTick((t) => t + 1) });
+        bridgeUnsubs.current.push(() => binder.unbindOverlays());
 
         bridgeUnsubs.current.push(
           scope.bubbleCollector.subscribe((entries) => {
@@ -437,34 +433,7 @@ export function HereMapView2D({
           }),
         );
 
-        ctrl.setMarkerAnimationOverlayHost(scope.markerAnimationStore.start as never);
-        bridgeUnsubs.current.push(() => ctrl.setMarkerAnimationOverlayHost(null as never));
         bridgeUnsubs.current.push(scope.markerAnimationStore.subscribe(setAnimationEntries));
-
-        const capable = ctrl as unknown as Record<string, (next: never) => unknown>;
-        const setupUpdateHandler = <S extends { id: string }>(
-          collector: OverlayCollector<S>,
-          hasMethod: string,
-          updateMethod: string,
-          onUpdated?: () => void,
-        ) => {
-          collector.setUpdateHandler((nextState) => {
-            if ((capable[hasMethod] as ((value: S) => boolean) | undefined)?.(nextState)) {
-              void (capable[updateMethod] as (value: S) => Promise<void> | undefined)?.(nextState);
-              onUpdated?.();
-            }
-          });
-          bridgeUnsubs.current.push(() => collector.setUpdateHandler(null));
-        };
-
-        setupUpdateHandler(scope.markerCollector, 'hasMarker', 'updateMarker', () => {
-          setCameraTick((t) => t + 1);
-        });
-        setupUpdateHandler(scope.circleCollector, 'hasCircle', 'updateCircle');
-        setupUpdateHandler(scope.polylineCollector, 'hasPolyline', 'updatePolyline');
-        setupUpdateHandler(scope.polygonCollector, 'hasPolygon', 'updatePolygon');
-        setupUpdateHandler(scope.groundImageCollector, 'hasGroundImage', 'updateGroundImage');
-        setupUpdateHandler(scope.rasterLayerCollector, 'hasRasterLayer', 'updateRasterLayer');
 
         // Apply the current design (in case the controller was created with
         // the default and the user passed a different one).
@@ -499,7 +468,6 @@ export function HereMapView2D({
   useCircleTilingOptions(controller, circleTilingOptions);
   // マップ生成時 config だけでなく、prop の変化にも追随させる（android-sdk 相当）。
   useCameraRestriction(controller, { cameraRestriction, restrictBounds, minZoom, maxZoom });
-
 
   // マーカー描画 capability をこのマップのサービスレジストリへ登録する。
   // marker-clustering などの拡張がここから解決する
